@@ -41,6 +41,10 @@ final class Config {
     static final String FILE_NAME = "config.json";
     static final String WALLPAPER_NAME = "wallpaper.jpg";
     static final String SETTINGS_NAME = "launcher_settings";
+    /** Optional text-only app tiles: draw the app name on a transparent card, no banner or icon. */
+    static boolean textOnlyTiles;
+    /** Show the app's own icon on a transparent card with no banner and no card background. */
+    static boolean bareIconTiles;
     static final String ROWS_BELOW_DOCK_KEY = "rows_below_dock";
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
     static final String DOCK_OPACITY_KEY = "dock_opacity";
@@ -460,6 +464,8 @@ final class Config {
     }
 
     static Config load(Context ctx) {
+        textOnlyTiles = false;
+        bareIconTiles = false;
         Resources res = ctx.getResources();
         List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));
         boolean fillDock = res.getBoolean(R.bool.fill_dock);
@@ -643,6 +649,8 @@ final class Config {
             librarySelection = bool(json, "app_library_selection", librarySelection);
             libraryOkOpens = bool(json, "library_ok_opens", libraryOkOpens);
             uniformTiles = bool(json, "uniform_tiles", uniformTiles);
+            textOnlyTiles = bool(json, "text_only_tiles", false);
+            bareIconTiles = bool(json, "bare_icon_tiles", false);
             background = color(json, "background_color", background);
             skyIntensity = integer(json, "sky_intensity", skyIntensity, 0, 100);
             settingsKeycodes = intArray(json, "settings_key_keycodes", settingsKeycodes);

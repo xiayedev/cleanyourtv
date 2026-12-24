@@ -115,6 +115,23 @@
             </intent-filter>
         </activity>
 
+        <!-- Direct-boot-aware HOME entry for Hisense JuUI cold boot (before user 0 unlocks).
+             Higher priority than the vendor launcher's HOME (50) so the early systemReady
+             Home start picks this; it forwards to MainActivity once the user is unlocked. -->
+        <activity
+            android:name=".BootHomeActivity"
+            android:exported="true"
+            android:directBootAware="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter android:priority="100">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".LauncherSettingsActivity"
             android:exported="false"

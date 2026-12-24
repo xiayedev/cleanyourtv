@@ -19,6 +19,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -194,7 +196,9 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     /** cinematic_home: only then does a launch record the last-opened app the shelf uses. */
     private final boolean cinematic;
     /** Dock order (config.xml dock_apps, or a theme's config.json). */
-    private final List<String> favourites;
+    private List<String> favourites;
+    /** Fixed dock order from the theme; library-added apps take priority in the dock. */
+    private final List<String> themeDockApps;
     /** Grid apps fill the dock slots dock_apps leaves free (config.xml, fill_dock). */
     private final boolean fillDock;
     /** Dock apps found at the last reload, and the empty slots after them. */
@@ -221,6 +225,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Map<String, String> appLabels, appBanners;
     /** Every app tile is its icon on a card tinted from that icon, never its banner (config.xml, uniform_tiles). */
     private final boolean uniformTiles;
+    /** Draw only the app name on a transparent card: no banner and no icon (theme text_only_tiles). */
+    private final boolean textOnlyTiles;
+    /** Show the app's own icon with no banner and no card background or border (theme bare_icon_tiles). */
+    private final boolean bareIconTiles;
     /** Packages drawn from their icon and name even when they have a banner (config.xml icon_tiles). */
     private final Set<String> iconTiles;
     private final List<Entry> items = new ArrayList<>();
@@ -229,6 +237,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.ctx = ctx;
         this.listener = listener;
         this.dockSize = dockSize;
+        this.themeDockApps = cfg.dockApps;
         this.favourites = cfg.dockApps;
         this.fillDock = cfg.fillDock;
         this.hidden = new HashSet<>(cfg.hiddenApps);
@@ -251,6 +260,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.appLabels = cfg.appLabels;
         this.appBanners = cfg.appBanners;
         this.uniformTiles = cfg.uniformTiles;
+        this.textOnlyTiles = Config.textOnlyTiles;
+        this.bareIconTiles = Config.bareIconTiles;
         // Tiles keep their identity across reload(), so a focused tile stays on its app instead of
         // its view being rebound to whatever app now sits in that slot.
         setHasStableIds(true);
@@ -274,6 +285,14 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         Set<String> added = new HashSet<>(LibraryApps.load(ctx));
         added.addAll(libraryPreload);
         Set<String> removed = LibraryApps.loadRemoved(ctx);
+        // Apps added from the App library take the dock slots first (alphabetically), then the theme's
+        // dock_apps fill what is left. Removing a library shortcut restores the theme dock order.
+        List<String> dockOrder = new ArrayList<>();
+        List<String> sortedAdded = new ArrayList<>(added);
+        Collections.sort(sortedAdded);
+        for (String pkg : sortedAdded) if (!dockOrder.contains(pkg)) dockOrder.add(pkg);
+        for (String pkg : themeDockApps) if (!dockOrder.contains(pkg)) dockOrder.add(pkg);
+        favourites = dockOrder;
         if (!added.isEmpty()) {
             Set<String> seen = new HashSet<>(tvPackages);
             for (ResolveInfo ri : pm.queryIntentActivities(
@@ -303,7 +322,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             if (!seen.add(pkg + '\n' + label)) continue;
             Drawable banner = null;
             // uniform_tiles draws the icon, so an app's banner is never loaded. A module card keeps its banner.
-            if (!(uniformTiles && card == null)) {
+            if (!(uniformTiles && card == null) && !textOnlyTiles && !bareIconTiles) {
                 banner = bundledBanner(appBanners.get(pkg));
                 if (banner == null) banner = iconTiles.contains(pkg) ? iconBanner(ri.loadIcon(pm)) : loadBanner(pm, ri);
             }
@@ -483,7 +502,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         // The dock has no labels, unless always_show_names asks for them (DockDecoration then makes room in the band).
         // In a single row every tile is the dock's kind: the big title above names it.
         boolean dockKind = DockSlots.inDockRow(dockRow, singleRow, position, dockSize);
-        h.name.setVisibility(dockKind && restNameAlpha == 0f ? View.INVISIBLE : View.VISIBLE);
+        h.name.setVisibility(textOnlyTiles || (dockKind && restNameAlpha == 0f) ? View.INVISIBLE : View.VISIBLE);
         h.inDock = dockKind;
         boolean focused = h.card.isFocused();   // a rebind after reload() can hit the focused tile
         h.name.setAlpha(focused ? 1f : restNameAlpha);
@@ -495,12 +514,29 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.banner.setScaleY(focused && advancedEffects ? 1.035f : 1f);
         // A fully opaque banner covers the whole card (centerCrop), so the card's own fill under it is drawn for
         // nothing on every frame; keep it under banners with transparent parts and under icon tiles.
-        h.card.setBackground(e.banner != null && e.banner.getOpacity() == PixelFormat.OPAQUE ? null : h.cardBackground);
-        if (uniformTiles && e.banner == null) {
+        h.card.setBackground(textOnlyTiles || bareIconTiles ? null
+                : (e.banner != null && e.banner.getOpacity() == PixelFormat.OPAQUE ? null : h.cardBackground));
+        if (!textOnlyTiles && !bareIconTiles && uniformTiles && e.banner == null) {
             if (e.backdrop == null) e.backdrop = backdrop(e.icon, ambientColorAt(position));
             h.card.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, e.backdrop));
         }
-        if (e.banner != null) {
+        if (textOnlyTiles) {
+            h.banner.setImageDrawable(null);
+            h.banner.setVisibility(View.GONE);
+            h.icon.setImageDrawable(null);
+            h.icon.setVisibility(View.GONE);
+            h.label.setText(e.label);
+            h.label.setGravity(Gravity.CENTER);
+            h.label.setPadding(0, 0, 0, 0);
+            h.label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            h.label.setVisibility(View.VISIBLE);
+        } else if (bareIconTiles) {
+            h.banner.setImageDrawable(null);
+            h.banner.setVisibility(View.GONE);
+            h.icon.setImageDrawable(e.icon);
+            h.icon.setVisibility(View.VISIBLE);
+            h.label.setVisibility(View.GONE);
+        } else if (e.banner != null) {
             h.icon.setImageDrawable(null);
             h.banner.setImageDrawable(e.banner);
             h.banner.setVisibility(View.VISIBLE);
@@ -945,6 +981,18 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             this.overshoot = overshoot;
 
             final float density = v.getResources().getDisplayMetrics().density;
+            if (Config.bareIconTiles) {
+                int side = (int) (72 * density);
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) icon.getLayoutParams();
+                lp.width = side;
+                lp.height = side;
+                lp.gravity = Gravity.CENTER;
+                lp.topMargin = 0;
+                lp.bottomMargin = 0;
+                icon.setLayoutParams(lp);
+                icon.setAdjustViewBounds(false);
+                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            }
             card.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, Outline outline) {
