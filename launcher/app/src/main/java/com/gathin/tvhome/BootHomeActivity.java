@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Bundle;
 import android.os.UserManager;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 
 /**
  * Direct-boot-aware HOME entry for Hisense JuUI firmware.
@@ -27,6 +29,13 @@ public final class BootHomeActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Paint the device-protected copy of the active wallpaper before unlock so the transition
+        // from the boot animation to Home has no black flash. DE storage is readable here.
+        ImageView backdrop = new ImageView(this);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        backdrop.setImageDrawable(BootBackdrop.load(this));
+        setContentView(backdrop, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         UserManager um = (UserManager) getSystemService(USER_SERVICE);
         if (um == null || um.isUserUnlocked()) {
             forward();

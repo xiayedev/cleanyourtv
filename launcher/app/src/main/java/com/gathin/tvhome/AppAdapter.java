@@ -285,14 +285,6 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         Set<String> added = new HashSet<>(LibraryApps.load(ctx));
         added.addAll(libraryPreload);
         Set<String> removed = LibraryApps.loadRemoved(ctx);
-        // Apps added from the App library take the dock slots first (alphabetically), then the theme's
-        // dock_apps fill what is left. Removing a library shortcut restores the theme dock order.
-        List<String> dockOrder = new ArrayList<>();
-        List<String> sortedAdded = new ArrayList<>(added);
-        Collections.sort(sortedAdded);
-        for (String pkg : sortedAdded) if (!dockOrder.contains(pkg)) dockOrder.add(pkg);
-        for (String pkg : themeDockApps) if (!dockOrder.contains(pkg)) dockOrder.add(pkg);
-        favourites = dockOrder;
         if (!added.isEmpty()) {
             Set<String> seen = new HashSet<>(tvPackages);
             for (ResolveInfo ri : pm.queryIntentActivities(
@@ -301,6 +293,16 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                         && seen.add(ri.activityInfo.packageName)) found.add(ri);
             }
         }
+        Set<String> launchable = new HashSet<>();
+        for (ResolveInfo ri : found) if (ri.activityInfo != null) launchable.add(ri.activityInfo.packageName);
+        // Dock: theme's pinned apps first (casting always reachable), then newly installed apps,
+        // then library-added shortcuts. With fill_dock true, any remaining slot takes a grid app.
+        List<String> dockOrder = new ArrayList<>(themeDockApps);
+        for (String pkg : DockNewApps.detect(ctx, launchable)) if (!dockOrder.contains(pkg)) dockOrder.add(pkg);
+        List<String> sortedAdded = new ArrayList<>(added);
+        Collections.sort(sortedAdded);
+        for (String pkg : sortedAdded) if (!dockOrder.contains(pkg)) dockOrder.add(pkg);
+        favourites = dockOrder;
         Map<String, Cards.Card> cardByPkg = new HashMap<>();
         for (Cards.Card c : cards) cardByPkg.put(c.pkg, c);
         List<Entry> fresh = new ArrayList<>();
