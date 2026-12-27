@@ -605,8 +605,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             monitorInfo.setVisibility(View.VISIBLE);
             monitorInfo.setText(SystemMonitor.format(this));
             monitorInfo.setOnClickListener(v -> open(new Intent(this, RunningAppsActivity.class)));
-            monitorInfo.setOnFocusChangeListener((v, hasFocus) ->
-                    v.setBackgroundColor(hasFocus ? 0x26FFFFFF : 0));
             // Route the top-bar pills' Down key through the monitor line before the app grid.
             for (int id : new int[]{R.id.btnInputs, R.id.btnWifi, R.id.btnSettings,
                     R.id.btnReorder, R.id.btnLibraryTop, R.id.btnVpn}) {
