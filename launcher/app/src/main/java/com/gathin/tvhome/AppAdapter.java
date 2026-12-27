@@ -500,6 +500,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         h.card.setVisibility(View.VISIBLE);
         h.card.setFocusable(true);
+        // Let the remote step from the dock row up to the clock's monitor line (and back down to the grid).
+        h.card.setNextFocusUpId(Config.showMonitor && position < dockSize ? R.id.monitorInfo : View.NO_ID);
         h.name.setText(e.name);
         // The dock has no labels, unless always_show_names asks for them (DockDecoration then makes room in the band).
         // In a single row every tile is the dock's kind: the big title above names it.

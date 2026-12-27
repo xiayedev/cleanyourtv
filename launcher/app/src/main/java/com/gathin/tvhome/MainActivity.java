@@ -605,6 +605,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             monitorInfo.setVisibility(View.VISIBLE);
             monitorInfo.setText(SystemMonitor.format(this));
             monitorInfo.setOnClickListener(v -> open(new Intent(this, RunningAppsActivity.class)));
+            monitorInfo.setOnFocusChangeListener((v, hasFocus) ->
+                    v.setBackgroundColor(hasFocus ? 0x26FFFFFF : 0));
+            // Route the top-bar pills' Down key through the monitor line before the app grid.
+            for (int id : new int[]{R.id.btnInputs, R.id.btnWifi, R.id.btnSettings,
+                    R.id.btnReorder, R.id.btnLibraryTop, R.id.btnVpn}) {
+                View pill = findViewById(id);
+                if (pill != null) pill.setNextFocusDownId(R.id.monitorInfo);
+            }
         }
         stats = findViewById(R.id.stats);
         raceCalendar = cfg.raceCalendar;
@@ -950,6 +958,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (Config.showMonitor) {
+                    View monitor = findViewById(R.id.monitorInfo);
+                    if (monitor != null && monitor.getVisibility() == View.VISIBLE) {
+                        monitor.requestFocus();
+                        return true;
+                    }
+                }
                 // Back to the dock tile Up came from, not wherever the focus finder lands.
                 focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
