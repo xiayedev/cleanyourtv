@@ -45,6 +45,8 @@ final class Config {
     static boolean textOnlyTiles;
     /** Show the app's own icon on a transparent card with no banner and no card background. */
     static boolean bareIconTiles;
+    /** Show a small RAM/temperature/CPU/background-app status line under the clock (theme show_monitor). */
+    static boolean showMonitor;
     static final String ROWS_BELOW_DOCK_KEY = "rows_below_dock";
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
     static final String DOCK_OPACITY_KEY = "dock_opacity";
@@ -466,6 +468,7 @@ final class Config {
     static Config load(Context ctx) {
         textOnlyTiles = false;
         bareIconTiles = false;
+        showMonitor = false;
         Resources res = ctx.getResources();
         List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));
         boolean fillDock = res.getBoolean(R.bool.fill_dock);
@@ -651,6 +654,7 @@ final class Config {
             uniformTiles = bool(json, "uniform_tiles", uniformTiles);
             textOnlyTiles = bool(json, "text_only_tiles", false);
             bareIconTiles = bool(json, "bare_icon_tiles", false);
+            showMonitor = bool(json, "show_monitor", false);
             background = color(json, "background_color", background);
             skyIntensity = integer(json, "sky_intensity", skyIntensity, 0, 100);
             settingsKeycodes = intArray(json, "settings_key_keycodes", settingsKeycodes);
