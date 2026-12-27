@@ -320,6 +320,26 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Optional live system monitor line (theme show_monitor): RAM, temperature, CPU, background apps. -->
+                <TextView
+                    android:id="@+id/monitorInfo"
+                    android:gravity="left"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="5dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:textColor="#A6FFFFFF"
+                    android:textSize="11sp"
+                    android:fontFamily="@string/font_regular"
+                    android:letterSpacing="0.06"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:nextFocusDown="@+id/grid"
+                    android:nextFocusUp="@+id/btnInputs"
+                    android:visibility="gone" />
+
             </LinearLayout>
 
             <!-- Shown only when show_stats is on. Outside leftBlock, so the top buttons stay level with the clock

@@ -58,6 +58,8 @@ public final class LauncherSettingsActivity extends Activity {
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_REORDER, true));
             finish();
         });
+        findViewById(R.id.runningAppsChoice).setOnClickListener(v ->
+                startActivity(new Intent(this, RunningAppsActivity.class)));
         columns = config.columns;
         rowsBelowDock = config.rowsBelowDock;
         dockOpacity = config.dockOpacity;

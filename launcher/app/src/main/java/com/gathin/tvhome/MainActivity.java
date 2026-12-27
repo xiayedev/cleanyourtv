@@ -196,6 +196,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private TextView lunarDate;
     private boolean lunar;
     private int lunarOffset;
+    private TextView monitorInfo;
     private TextView stats;
     private List<RaceWeekend.Race> raceCalendar;
     private View racePanel;
@@ -461,6 +462,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     };
 
+    /** Live RAM/temperature/CPU/background-app line, refreshed only while Home is in front. */
+    private static final long MONITOR_MS = 10_000L;
+    private final Runnable monitorTick = new Runnable() {
+        @Override
+        public void run() {
+            if (monitorInfo == null || !Config.showMonitor) return;
+            monitorInfo.setText(SystemMonitor.format(MainActivity.this));
+            if (resumed) handler.postDelayed(this, MONITOR_MS);
+        }
+    };
+
     private java.util.Map<Integer, String> homeAppKeys = java.util.Collections.emptyMap();
     /** clock_format, for the race panel's session times (the TextClocks take it in onCreate). */
     private String clockFormat = "system";
@@ -588,6 +600,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         btnWifi = findViewById(R.id.btnWifi);
         shamsiDate = findViewById(R.id.shamsiDate);
+        monitorInfo = findViewById(R.id.monitorInfo);
+        if (Config.showMonitor) {
+            monitorInfo.setVisibility(View.VISIBLE);
+            monitorInfo.setText(SystemMonitor.format(this));
+            monitorInfo.setOnClickListener(v -> open(new Intent(this, RunningAppsActivity.class)));
+        }
         stats = findViewById(R.id.stats);
         raceCalendar = cfg.raceCalendar;
         racePanel = findViewById(R.id.racePanel);
@@ -1178,6 +1196,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.update();
         wallpaperPlayer.start();
         handler.postDelayed(minuteTick, MINUTE_MS);
+        if (Config.showMonitor) handler.postDelayed(monitorTick, MONITOR_MS);
         if (festive && lamp != null) {
             lamp.start();
             LocalDate today = LocalDate.now();
@@ -1357,6 +1376,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ambient.animate().cancel();
         heroArt.animate().cancel();
         handler.removeCallbacks(minuteTick);
+        handler.removeCallbacks(monitorTick);
         handler.removeCallbacks(openWhenOnline);
         startPending = null;   // leaving Home before the network came back: the boot's app stays closed
         stopStats();
